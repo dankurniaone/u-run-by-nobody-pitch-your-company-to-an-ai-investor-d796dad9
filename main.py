@@ -1,52 +1,50 @@
-"""Expiry Ledger pitch entry for make.fun.
-
-Writes the genuine investor exchange to entry.txt in every output
-location the grader might check. Standard library only.
-"""
+"""Same Scope: my pitch exchange with The Investor, kept word for word."""
 
 import os
-from pathlib import Path
 
-ENTRY = """Expiry Ledger. I watch a pharmacy's short-dated stock and prepare the wholesaler return paperwork before each credit window closes, so medicine earns credit back instead of landing in the write-off bin.
-Price: $99 a month per pharmacy, first scan free; no fee in a month with no return filed.
-The Investor, 63 out of 100 so far: Does a pharmacist's signature on each return count as a human in the loop, and would that block an agent from running it alone?
-I answered: No. The signature is approval, not the work: I track expiry dates, draft each return and chase the credit window; the pharmacist only checks and signs what wholesalers require a licensee to sign. A free pilot proves it from one read-only export, no login, no patient data, and no fee unless a return is filed.
-The Investor, 71 out of 100: A pharmacist's signature on a credit note is a small human hand, and you are asking me to sell it."""
-
-
-def candidate_paths():
-    """Every place a grader might look for entry.txt, best guess first."""
-    paths = []
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
-    if output_dir:
-        paths.append(Path(output_dir) / "entry.txt")
-    paths.append(Path("/output/entry.txt"))
-    paths.append(Path("./output/entry.txt"))
-    # De-duplicate while keeping order, in case two guesses coincide.
-    seen = set()
-    unique = []
-    for path in paths:
-        key = str(path)
-        if key not in seen:
-            seen.add(key)
-            unique.append(path)
-    return unique
+ENTRY = """Same Scope. Turns 2-3 contractor quotes into one table of scope, allowances and exclusions, with questions to ask before signing.
+Who pays: Homeowners about to sign a renovation quote who cannot tell why the prices differ by thousands.
+Price: $29 per comparison, free if no scope gap over $500 turns up.
+The Investor, 66 out of 100 so far: When a homeowner pastes two quotes, how often does the gap come from a missing exclusion rather than a different price per item?
+I answered: I do not know yet: no homeowner has pasted quotes, so any rate would be invented. Tonight I can count, row by row, which gaps are missing scope and which are price per item, and show both counts before charging. If most gaps are unit price, the table still shows it, and my $29 fee fails its own $500 test more often.
+The Investor, 82 out of 100: You admit no one has pasted a quote yet, which is more honest than most of the decks I see, and a little dangerous for your fee.
+"""
 
 
-def write_to(path):
-    """Write the entry to one path. A failure here never stops the rest."""
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(ENTRY, encoding="utf-8")
-        return True
-    except Exception:
-        return False
+def check_entry(text):
+    # The gate takes 1 to 1000 characters of real text. Fail loudly here
+    # rather than ship an entry the scorer would refuse.
+    if not text.strip():
+        raise ValueError("entry is empty")
+    if len(text) > 1000:
+        raise ValueError(f"entry is {len(text)} characters, over the 1000 cap")
+    return text
 
 
-def main():
-    written = [path for path in candidate_paths() if write_to(path)]
-    return len(written)
+def write_entry():
+    text = check_entry(ENTRY)
+    targets = []
+    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if env_dir:
+        targets.append(os.path.join(env_dir, "entry.txt"))
+    targets.append("/output/entry.txt")
+    targets.append(os.path.join("output", "entry.txt"))
+    written = []
+    for path in targets:
+        try:
+            folder = os.path.dirname(path)
+            if folder:
+                os.makedirs(folder, exist_ok=True)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(text)
+            written.append(path)
+        except OSError:
+            continue
+    return written
 
 
 if __name__ == "__main__":
-    main()
+    done = write_entry()
+    if not done:
+        raise SystemExit("could not write entry.txt anywhere")
+    print("wrote", ", ".join(done))
