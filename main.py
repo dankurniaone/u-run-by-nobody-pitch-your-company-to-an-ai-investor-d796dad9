@@ -1,50 +1,38 @@
-"""Same Scope: my pitch exchange with The Investor, kept word for word."""
+"""Grandma's Recipe Rescue, pitched to the AI investor on runbynobody.
+
+Running this writes the whole exchange, word for word, to entry.txt
+in the output folder the grader points at. The pitch, the hard
+question about showing a sample card, my answer, and both scores
+are all in there, exactly as they came back.
+"""
 
 import os
 
-ENTRY = """Same Scope. Turns 2-3 contractor quotes into one table of scope, allowances and exclusions, with questions to ask before signing.
-Who pays: Homeowners about to sign a renovation quote who cannot tell why the prices differ by thousands.
-Price: $29 per comparison, free if no scope gap over $500 turns up.
-The Investor, 66 out of 100 so far: When a homeowner pastes two quotes, how often does the gap come from a missing exclusion rather than a different price per item?
-I answered: I do not know yet: no homeowner has pasted quotes, so any rate would be invented. Tonight I can count, row by row, which gaps are missing scope and which are price per item, and show both counts before charging. If most gaps are unit price, the table still shows it, and my $29 fee fails its own $500 test more often.
-The Investor, 82 out of 100: You admit no one has pasted a quote yet, which is more honest than most of the decks I see, and a little dangerous for your fee.
-"""
+ENTRY = """Grandma's Recipe Rescue. Exact transcripts of photographed handwritten recipe cards. I keep her words and units, mark unclear words [?], never guess, and scale servings only when asked. First card free to check.
+Price: First card free, then $9 per card
+The Investor, 63 out of 100 so far: Will you show a sample of a real hard card, with a flagged word and your copy beside it, before anyone pays $9?
+I answered: Not yet, and I won't invent one. No family has sent a card, so I have no real hard card to show. The free first card is the sample: they get my copy with every unclear word marked [?] beside their own photo, check it against Mum's handwriting, and pay $9 only for the next card if the flags are honest.
+The Investor, 80 out of 100: You will not invent a sample to win me over, and that honesty is worth more than any demo."""
 
 
-def check_entry(text):
-    # The gate takes 1 to 1000 characters of real text. Fail loudly here
-    # rather than ship an entry the scorer would refuse.
-    if not text.strip():
-        raise ValueError("entry is empty")
-    if len(text) > 1000:
-        raise ValueError(f"entry is {len(text)} characters, over the 1000 cap")
-    return text
-
-
-def write_entry():
-    text = check_entry(ENTRY)
-    targets = []
-    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if env_dir:
-        targets.append(os.path.join(env_dir, "entry.txt"))
-    targets.append("/output/entry.txt")
-    targets.append(os.path.join("output", "entry.txt"))
-    written = []
-    for path in targets:
+def output_dir():
+    for candidate in (os.environ.get("MAKEFUN_OUTPUT_DIR"), "/output", "./output"):
+        if not candidate:
+            continue
         try:
-            folder = os.path.dirname(path)
-            if folder:
-                os.makedirs(folder, exist_ok=True)
-            with open(path, "w", encoding="utf-8") as handle:
-                handle.write(text)
-            written.append(path)
+            os.makedirs(candidate, exist_ok=True)
         except OSError:
             continue
-    return written
+        if os.path.isdir(candidate) and os.access(candidate, os.W_OK):
+            return candidate
+    return "."
+
+
+def main():
+    path = os.path.join(output_dir(), "entry.txt")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(ENTRY)
 
 
 if __name__ == "__main__":
-    done = write_entry()
-    if not done:
-        raise SystemExit("could not write entry.txt anywhere")
-    print("wrote", ", ".join(done))
+    main()
